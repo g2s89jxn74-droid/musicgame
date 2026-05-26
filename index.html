@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오선지 음 맞히기 게임</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.container {
+  width: 90%;
+  max-width: 900px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 30px;
+  padding: 40px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  text-align: center;
+}
+
+h1 {
+  font-size: 3rem;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  opacity: 0.8;
+  margin-bottom: 30px;
+}
+
+.info {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-bottom: 20px;
+  font-size: 1.1rem;
+}
+
+.staff {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  margin: 20px auto;
+}
+
+.line {
+  position: absolute;
+  left: 10%;
+  width: 80%;
+  height: 2px;
+  background: white;
+  border-radius: 2px;
+}
+
+.line1 { top: 70px; }
+.line2 { top: 100px; }
+.line3 { top: 130px; }
+.line4 { top: 160px; }
+.line5 { top: 190px; }
+
+.clef {
+  position: absolute;
+  left: 70px;
+  top: 30px;
+  font-size: 120px;
+}
+
+.note {
+  position: absolute;
+  left: 50%;
+  width: 32px;
+  height: 22px;
+  background: #ffd166;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 15px rgba(255,209,102,0.7);
+}
+
+.note::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 65px;
+  background: #ffd166;
+  right: 1px;
+  top: -58px;
+}
+
+.ledger {
+  position: absolute;
+  width: 55px;
+  height: 2px;
+  background: white;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 15px;
+  margin-top: 30px;
+}
+
+button {
+  padding: 15px;
+  border: none;
+  border-radius: 15px;
+  background: rgba(255,255,255,0.1);
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: rgba(255,255,255,0.2);
+  transform: translateY(-3px);
+}
+
+.result {
+  margin-top: 25px;
+  font-size: 1.5rem;
+  min-height: 40px;
+  font-weight: bold;
+}
+
+.final {
+  margin-top: 25px;
+  font-size: 1.4rem;
+}
+
+.restart {
+  margin-top: 20px;
+  display: none;
+}
+
+.floating {
+  position: absolute;
+  opacity: 0.15;
+  animation: float 10s linear infinite;
+}
+
+@keyframes float {
+  from {
+    transform: translateY(100vh);
+  }
+
+  to {
+    transform: translateY(-120vh);
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🎼 음 맞히기 게임</h1>
+<p class="subtitle">오선지의 음표를 보고 음 이름을 맞혀보세요!</p>
+
+<div class="info">
+  <div id="question">문제: 1 / 10</div>
+  <div id="score">점수: 0</div>
+  <div id="wrong">오답: 0</div>
+</div>
+
+<div class="staff">
+  <div class="line line1"></div>
+  <div class="line line2"></div>
+  <div class="line line3"></div>
+  <div class="line line4"></div>
+  <div class="line line5"></div>
+
+  <div class="clef">𝄞</div>
+
+  <div class="ledger" id="ledger"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<div class="buttons" id="buttons">
+  <button onclick="checkAnswer('도')">도</button>
+  <button onclick="checkAnswer('레')">레</button>
+  <button onclick="checkAnswer('미')">미</button>
+  <button onclick="checkAnswer('파')">파</button>
+  <button onclick="checkAnswer('솔')">솔</button>
+  <button onclick="checkAnswer('라')">라</button>
+  <button onclick="checkAnswer('시')">시</button>
+</div>
+
+<div class="result" id="result"></div>
+<div class="final" id="final"></div>
+
+<button class="restart" id="restart" onclick="restartGame()">
+다시 시작
+</button>
+
+</div>
+
+<script>
+const notes = [
+  {
+    name: '도',
+    top: 210,
+    ledger: true,
+    ledgerTop: 221,
+    freq: 261.63
+  },
+  {
+    name: '레',
+    top: 187,
+    ledger: false,
+    freq: 293.66
+  },
+  {
+    name: '미',
+    top: 180,
+    ledger: false,
+    freq: 329.63
+  },
+  {
+    name: '파',
+    top: 165,
+    ledger: false,
+    freq: 349.23
+  },
+  {
+    name: '솔',
+    top: 150,
+    ledger: false,
+    freq: 392.00
+  },
+  {
+    name: '라',
+    top: 135,
+    ledger: false,
+    freq: 440.00
+  },
+  {
+    name: '시',
+    top: 120,
+    ledger: false,
+    freq: 493.88
+  }
+];
+
+const noteEl = document.getElementById('note');
+const ledgerEl = document.getElementById('ledger');
+const resultEl = document.getElementById('result');
+const scoreEl = document.getElementById('score');
+const wrongEl = document.getElementById('wrong');
+const questionEl = document.getElementById('question');
+const finalEl = document.getElementById('final');
+const buttonsEl = document.getElementById('buttons');
+const restartBtn = document.getElementById('restart');
+
+let currentNote;
+let score = 0;
+let wrong = 0;
+let question = 1;
+const totalQuestions = 10;
+
+function randomNote() {
+  currentNote = notes[Math.floor(Math.random() * notes.length)];
+
+  noteEl.style.top = currentNote.top + 'px';
+
+  if (currentNote.ledger) {
+    ledgerEl.style.display = 'block';
+    ledgerEl.style.top = currentNote.ledgerTop + 'px';
+  } else {
+    ledgerEl.style.display = 'none';
+  }
+}
+
+function playSound(freq) {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const audioCtx = new AudioContext();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 1);
+}
+
+function checkAnswer(answer) {
+  if (question > totalQuestions) return;
+
+  if (answer === currentNote.name) {
+    resultEl.textContent = '정답입니다! 🎉';
+    resultEl.style.color = '#4ade80';
+    score++;
+    playSound(currentNote.freq);
+  } else {
+    resultEl.textContent = `틀렸어요 😢 정답은 ${currentNote.name}`;
+    resultEl.style.color = '#f87171';
+    wrong++;
+  }
+
+  scoreEl.textContent = `점수: ${score}`;
+  wrongEl.textContent = `오답: ${wrong}`;
+
+  question++;
+
+  if (question > totalQuestions) {
+    setTimeout(endGame, 1200);
+  } else {
+    questionEl.textContent = `문제: ${question} / ${totalQuestions}`;
+
+    setTimeout(() => {
+      resultEl.textContent = '';
+      randomNote();
+    }, 1200);
+  }
+}
+
+function endGame() {
+  noteEl.style.display = 'none';
+  ledgerEl.style.display = 'none';
+  buttonsEl.style.display = 'none';
+
+  finalEl.innerHTML = `
+    🎵 게임 종료! <br><br>
+    최종 점수: ${score} / ${totalQuestions}<br>
+    틀린 개수: ${wrong}
+  `;
+
+  restartBtn.style.display = 'inline-block';
+}
+
+function restartGame() {
+  score = 0;
+  wrong = 0;
+  question = 1;
+
+  scoreEl.textContent = '점수: 0';
+  wrongEl.textContent = '오답: 0';
+  questionEl.textContent = '문제: 1 / 10';
+
+  finalEl.textContent = '';
+  resultEl.textContent = '';
+
+  noteEl.style.display = 'block';
+  buttonsEl.style.display = 'grid';
+
+  restartBtn.style.display = 'none';
+
+  randomNote();
+}
+
+randomNote();
+
+const symbols = ['♪', '♫', '♬'];
+
+for (let i = 0; i < 30; i++) {
+  const music = document.createElement('div');
+
+  music.classList.add('floating');
+  music.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+
+  music.style.left = Math.random() * 100 + 'vw';
+  music.style.top = Math.random() * 100 + 'vh';
+  music.style.fontSize = (20 + Math.random() * 30) + 'px';
+  music.style.animationDuration = (5 + Math.random() * 10) + 's';
+
+  document.body.appendChild(music);
+}
+</script>
+
+</body>
+</html>
